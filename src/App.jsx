@@ -174,6 +174,8 @@ export default function App() {
           {activeTab === 'compliance' && <ReportGenerator incidents={incidents} />}
 
           {activeTab === 'workers' && <WorkerDirectory />}
+
+          {activeTab === 'drone' && <DronePatrolMonitor />}
         </main>
       </div>
 

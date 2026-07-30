@@ -127,7 +127,7 @@ export const INITIAL_WORKERS = [
   { id: 'W-309', name: 'Alex Rivera', role: 'Excavator Operator', zone: 'Zone C', complianceScore: 92, ppeBadges: ['Helmet', 'Vest', 'Goggles', 'Boots'], status: 'ON_SITE', riskFlag: false },
   { id: 'W-204', name: 'Elena Rostova', role: 'Quality Inspector', zone: 'Zone B', complianceScore: 98, ppeBadges: ['Helmet', 'Vest', 'Goggles', 'Gloves'], status: 'ON_SITE', riskFlag: false },
   { id: 'W-512', name: 'Chen Wei', role: 'Electrical Specialist', zone: 'Zone E', complianceScore: 96, ppeBadges: ['Helmet', 'Vest', 'Gloves', 'Arc Suit'], status: 'ON_SITE', riskFlag: false },
-  { id: 'W-105', name: 'The Stack Bureau', role: 'Safety Supervisor', zone: 'All Zones', complianceScore: 100, ppeBadges: ['Helmet', 'Vest', 'Goggles', 'Master Badge'], status: 'ON_SITE', riskFlag: false },
+  { id: 'W-105', name: 'James Harrington', role: 'Safety Supervisor', zone: 'All Zones', complianceScore: 100, ppeBadges: ['Helmet', 'Vest', 'Goggles', 'Master Badge'], status: 'ON_SITE', riskFlag: false },
 ];
 
 export const SEISMIC_TELEMETRY = {

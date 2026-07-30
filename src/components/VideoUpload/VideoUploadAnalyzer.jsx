@@ -142,13 +142,11 @@ export default function VideoUploadAnalyzer({ onNewAlert }) {
 
   return (
     <div className="upload-analyzer-container">
-      <div className="upload-header">
-        <div>
-          <h2>🎬 Upload Video / Media for AI Vision Safety Detection</h2>
-          <p className="text-slate-400 text-sm">
-            Upload custom MP4/WebM CCTV recordings or drone footage. SiteShield AI processes video frames in real-time to locate unhelmeted workers, zone intrusions, and machinery hazards.
-          </p>
-        </div>
+      <div className="glass-panel glow-border-cyan upload-header" style={{ padding:'0.875rem 1.125rem' }}>
+        <h2 className="section-title">Video Upload &amp; AI Vision Safety Scan</h2>
+        <p className="section-desc" style={{ marginTop:'0.2rem' }}>
+          Upload MP4, WebM, or AVI CCTV recordings. SiteShield AI processes every frame in real-time to detect unhelmeted workers, zone intrusions, and machinery hazards.
+        </p>
       </div>
 
       <div className="upload-grid">
@@ -215,9 +213,9 @@ export default function VideoUploadAnalyzer({ onNewAlert }) {
 
         {/* Right Column: Real-Time Detection Feed from Video */}
         <div className="upload-right-col">
-          <div className="ai-summary-card">
-            <h3>🤖 Real-Time Video AI Frame Analysis</h3>
-            <p className="text-xs text-slate-400 mb-3">Model: YOLOv8-Safety-Vision • Frame Inference: 14ms</p>
+          <div className="ai-summary-card glass-panel">
+            <h3 style={{ fontSize:'0.875rem', fontWeight:700, marginBottom:'0.25rem', color:'var(--text-primary)' }}>Real-Time Video AI Analysis</h3>
+            <p style={{ fontSize:'0.68rem', color:'var(--text-muted)', marginBottom:'0.75rem', fontFamily:'var(--font-mono)' }}>Model: YOLOv8-Safety-Vision · Frame Inference: 14ms</p>
 
             <div className="detection-stats-grid">
               <div className="stat-pill">
@@ -235,8 +233,8 @@ export default function VideoUploadAnalyzer({ onNewAlert }) {
             </div>
           </div>
 
-          <div className="uploaded-violations-list">
-            <h4>🚨 Violation Events Extracted from Video:</h4>
+          <div className="glass-panel uploaded-violations-list">
+            <h4 style={{ fontSize:'0.82rem', fontWeight:700, marginBottom:'0.75rem', color:'var(--text-primary)' }}>Violation Events Extracted from Video</h4>
             {activeFrameAlerts.length === 0 ? (
               <div className="empty-analysis-box">
                 <ShieldCheck size={32} className="text-emerald-400 mb-2" />

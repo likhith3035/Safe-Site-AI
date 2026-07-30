@@ -1,253 +1,205 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Bot, Send, Sparkles, X, Cpu, CheckCircle2, Key, Settings } from 'lucide-react';
 import { soundFx } from '../../utils/soundEffects';
-import { extractAppContext, querySarvamAi, INDIC_LANGUAGES, DEFAULT_SARVAM_API_KEY } from '../../utils/sarvamApi';
+import {
+  extractAppContext, querySarvamAi,
+  INDIC_LANGUAGES, DEFAULT_SARVAM_API_KEY,
+} from '../../utils/sarvamApi';
 
 export default function SiteGuardAiAssistant({
-  isOpen,
-  onClose,
-  setActiveTab,
-  toggleSiren,
-  incidents = [],
-  cameras = [],
-  customZones = [],
+  isOpen, onClose, setActiveTab, toggleSiren,
+  incidents = [], cameras = [], customZones = [],
 }) {
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      sender: 'ai',
-      text: 'Greetings Commander. I am **SiteGuard AI** powered by **Sarvam AI Engine**. I am continuously fetching real-time application context (4 camera feeds, active hazards, crane load, drone telemetry, and worker passports). How can I assist you?',
-      sourceBadge: 'SARVAM AI ENGINE',
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    },
-  ]);
-  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState([{
+    id: 1,
+    sender: 'ai',
+    text: '**SiteGuard AI** is online and monitoring **Skyline Tower Phase 3**. I have real-time access to all camera feeds, active hazards, crane load, drone telemetry, and worker passports. How can I assist you today?',
+    sourceBadge: 'SARVAM AI ENGINE',
+    time: new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }),
+  }]);
+  const [input, setInput]         = useState('');
   const [isThinking, setIsThinking] = useState(false);
-  const [sarvamApiKey, setSarvamApiKey] = useState(localStorage.getItem('sarvam_api_key') || DEFAULT_SARVAM_API_KEY);
-  const [selectedLang, setSelectedLang] = useState('en-IN');
+  const [apiKey, setApiKey]       = useState(localStorage.getItem('sarvam_api_key') || DEFAULT_SARVAM_API_KEY);
+  const [lang, setLang]           = useState('en-IN');
   const [showConfig, setShowConfig] = useState(false);
-
   const messagesEndRef = useRef(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior:'smooth' }); }, [messages, isThinking]);
 
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, isThinking]);
-
-  const saveApiKey = (key) => {
-    setSarvamApiKey(key);
-    localStorage.setItem('sarvam_api_key', key);
-  };
+  const saveApiKey = (key) => { setApiKey(key); localStorage.setItem('sarvam_api_key', key); };
 
   const quickPrompts = [
-    { label: '🔍 Audit Active Hazards', action: 'audit' },
-    { label: '🚁 Launch Drone Patrol', action: 'drone' },
-    { label: '🏗️ Crane Load Check', action: 'crane' },
-    { label: '🚨 Test Emergency Siren', action: 'siren' },
-    { label: '📋 Generate OSHA Summary', action: 'compliance' },
+    '🔍 Audit active hazards',
+    '🚁 Drone patrol status',
+    '🏗️ Crane load check',
+    '📋 OSHA compliance summary',
+    '🚨 Site safety status',
   ];
 
-  const handleSend = async (textToSend) => {
-    const query = textToSend || input;
-    if (!query.trim()) return;
+  const handleSend = async (text) => {
+    const query = (text || input).trim();
+    if (!query) return;
 
     soundFx.playClick();
-    const userMsg = {
-      id: Date.now(),
-      sender: 'user',
-      text: query,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
-    if (!textToSend) setInput('');
+    setMessages((prev) => [...prev, {
+      id: Date.now(), sender:'user', text: query,
+      time: new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }),
+    }]);
+    if (!text) setInput('');
     setIsThinking(true);
 
-    // 1. Extract live real-time telemetry context from the application
     const appContext = extractAppContext({ incidents, cameras, customZones });
-
-    // 2. Perform actions on UI if matching navigation intent
     const q = query.toLowerCase();
-    let executedActionLabel = '';
+    let executedAction = '';
 
     if (q.includes('drone') || q.includes('aerial')) {
       setActiveTab('drone');
-      executedActionLabel = 'Switched view to Autonomous Drone Patrol';
+      executedAction = 'Switched to Drone Patrol Monitor';
     } else if (q.includes('crane') || q.includes('load') || q.includes('equipment')) {
       setActiveTab('crane');
-      executedActionLabel = 'Switched view to Crane Telemetry Gauge';
-    } else if (q.includes('siren') || q.includes('alarm') || q.includes('evacuate')) {
+      executedAction = 'Switched to Crane Telemetry';
+    } else if (q.includes('siren') || q.includes('alarm')) {
       toggleSiren();
-      executedActionLabel = 'Toggled Emergency Siren Audio Synth';
-    } else if (q.includes('hazard') || q.includes('audit') || q.includes('violation')) {
+      executedAction = 'Toggled Emergency Siren';
+    } else if (q.includes('hazard') || q.includes('audit') || q.includes('incident') || q.includes('violation')) {
       setActiveTab('alerts');
-      executedActionLabel = 'Opened Alert Feed desk';
+      executedAction = 'Opened Incidents & Alert Feed';
     } else if (q.includes('compliance') || q.includes('osha') || q.includes('report')) {
       setActiveTab('compliance');
-      executedActionLabel = 'Navigated to Compliance Report Generator';
+      executedAction = 'Navigated to Compliance Reports';
+    } else if (q.includes('worker') || q.includes('passport')) {
+      setActiveTab('workers');
+      executedAction = 'Opened Worker Safety Passports';
     }
 
-    // 3. Query Sarvam AI API with full application telemetry
     try {
-      const sarvamRes = await querySarvamAi({
-        apiKey: sarvamApiKey,
-        query,
-        appContext,
-        language: selectedLang,
-      });
-
+      const res = await querySarvamAi({ apiKey, query, appContext, language: lang });
       soundFx.playChime();
       setIsThinking(false);
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now() + 1,
-          sender: 'ai',
-          text: sarvamRes.text,
-          sourceBadge: sarvamRes.source,
-          executedAction: executedActionLabel,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
-    } catch (err) {
+      setMessages((prev) => [...prev, {
+        id: Date.now() + 1, sender:'ai',
+        text: res.text, sourceBadge: res.source,
+        executedAction,
+        time: new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }),
+      }]);
+    } catch {
       setIsThinking(false);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now() + 1,
-          sender: 'ai',
-          text: `⚠️ **Sarvam AI System Notice:** Query processed using cached telemetry. All ${appContext.metrics.activeAlertsCount} active hazards monitored safely.`,
-          sourceBadge: 'SARVAM AI FALLBACK',
-          executedAction: executedActionLabel,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
+      setMessages((prev) => [...prev, {
+        id: Date.now() + 1, sender:'ai',
+        text: `⚠️ **Sarvam AI Notice:** Query processed using cached telemetry. ${appContext.metrics.activeAlertsCount} active hazards currently monitored.`,
+        sourceBadge: 'SARVAM AI FALLBACK',
+        executedAction,
+        time: new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }),
+      }]);
     }
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="ai-assistant-overlay">
+    <div className="ai-assistant-overlay" role="dialog" aria-modal="true" aria-label="SiteGuard AI Assistant">
+      {/* Backdrop click to close */}
+      <div style={{ flex:1 }} onClick={onClose} />
+
       <div className="ai-assistant-drawer glass-panel glow-border-cyan">
+
         {/* Header */}
         <div className="ai-header">
           <div className="ai-title-wrap">
             <div className="ai-avatar-pulse">
-              <Cpu className="w-5 h-5 text-cyan-400" />
+              <Cpu style={{ width:18, height:18, color:'var(--cyan)' }} />
             </div>
             <div>
               <h3 className="ai-title flex items-center gap-2">
                 SiteGuard AI Co-Pilot
-                <span className="badge badge-cyan text-xs font-mono flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-amber-300" />
+                <span className="badge badge-cyan" style={{ fontSize:'0.58rem' }}>
+                  <Sparkles style={{ width:10, height:10, color:'var(--amber)' }} />
                   SARVAM AI
                 </span>
               </h3>
-              <p className="ai-subtitle">Live Application Telemetry + Indic Sarvam API</p>
+              <p className="ai-subtitle">Live telemetry + Indic Sarvam API</p>
             </div>
           </div>
-
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <button
-              className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-cyan-400 transition"
-              title="Sarvam AI API Settings"
-              onClick={() => {
-                soundFx.playClick();
-                setShowConfig(!showConfig);
-              }}
+              style={{ width:30, height:30, borderRadius:'var(--radius-sm)', background:'rgba(255,255,255,0.04)', border:'1px solid var(--border)', color:'var(--cyan)', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', transition:'all 0.15s' }}
+              title="API Settings"
+              onClick={() => { soundFx.playClick(); setShowConfig(!showConfig); }}
+              aria-label="API settings"
             >
-              <Settings className="w-4 h-4" />
+              <Settings style={{ width:14, height:14 }} />
             </button>
-            <button className="icon-btn-ghost text-slate-400 hover:text-white" onClick={onClose}>
-              <X className="w-5 h-5" />
+            <button
+              style={{ width:30, height:30, borderRadius:'var(--radius-sm)', background:'rgba(255,255,255,0.04)', border:'1px solid var(--border)', color:'var(--text-muted)', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', transition:'all 0.15s' }}
+              onClick={onClose}
+              aria-label="Close assistant"
+            >
+              <X style={{ width:15, height:15 }} />
             </button>
           </div>
         </div>
 
-        {/* Sarvam AI API Config drawer toggle */}
+        {/* Config panel */}
         {showConfig && (
-          <div className="p-3 bg-slate-900 border-b border-slate-800 rounded-lg my-2 space-y-2 text-xs font-mono">
+          <div style={{ padding:'0.75rem', background:'var(--bg-input)', border:'1px solid var(--border)', borderRadius:'var(--radius-md)', fontSize:'0.72rem', fontFamily:'var(--font-mono)', display:'flex', flexDirection:'column', gap:'0.5rem', flexShrink:0 }}>
             <div className="flex items-center justify-between">
-              <span className="font-bold text-cyan-400 flex items-center gap-1">
-                <Key className="w-3.5 h-3.5" /> Sarvam AI API Configuration
+              <span style={{ fontWeight:700, color:'var(--cyan)', display:'flex', alignItems:'center', gap:'0.35rem' }}>
+                <Key style={{ width:12, height:12 }} /> Sarvam AI API Key
               </span>
-              <span className="text-[10px] text-slate-400">api.sarvam.ai</span>
+              <span style={{ fontSize:'0.6rem', color:'var(--text-muted)' }}>api.sarvam.ai</span>
             </div>
-
-            <div>
-              <label className="text-[10px] text-slate-400 block mb-1">Sarvam API Key (Subscription Key):</label>
-              <input
-                type="password"
-                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white"
-                placeholder="Enter Sarvam API Key (e.g. sarvam_sk_...)"
-                value={sarvamApiKey}
-                onChange={(e) => saveApiKey(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label className="text-[10px] text-slate-400 block mb-1">Indic Language Model Preference:</label>
-              <select
-                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white"
-                value={selectedLang}
-                onChange={(e) => setSelectedLang(e.target.value)}
-              >
-                {INDIC_LANGUAGES.map((lang) => (
-                  <option key={lang.code} value={lang.code}>
-                    {lang.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <input
+              type="password"
+              style={{ background:'var(--bg-base)', border:'1px solid var(--border)', borderRadius:'var(--radius-sm)', padding:'0.38rem 0.5rem', color:'var(--text-primary)', fontSize:'0.72rem', outline:'none', width:'100%' }}
+              placeholder="Enter Sarvam API Key…"
+              value={apiKey}
+              onChange={(e) => saveApiKey(e.target.value)}
+              aria-label="Sarvam API key"
+            />
+            <select
+              style={{ background:'var(--bg-base)', border:'1px solid var(--border)', borderRadius:'var(--radius-sm)', padding:'0.38rem 0.5rem', color:'var(--text-primary)', fontSize:'0.72rem', outline:'none' }}
+              value={lang}
+              onChange={(e) => setLang(e.target.value)}
+              aria-label="Language preference"
+            >
+              {INDIC_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>{l.name}</option>
+              ))}
+            </select>
           </div>
         )}
 
-        {/* Quick Actions Bar */}
+        {/* Quick prompts */}
         <div className="ai-quick-prompts">
-          {quickPrompts.map((qp, idx) => (
-            <button
-              key={idx}
-              className="quick-prompt-btn"
-              onClick={() => handleSend(qp.label)}
-            >
-              {qp.label}
-            </button>
+          {quickPrompts.map((p, i) => (
+            <button key={i} className="quick-prompt-btn" onClick={() => handleSend(p)}>{p}</button>
           ))}
         </div>
 
-        {/* Messages Body */}
+        {/* Messages */}
         <div className="ai-messages-container">
           {messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`ai-message-row ${msg.sender === 'user' ? 'msg-user' : 'msg-ai'}`}
-            >
+            <div key={msg.id} className={`ai-message-row ${msg.sender === 'user' ? 'msg-user' : 'msg-ai'}`}>
               {msg.sender === 'ai' && (
                 <div className="msg-avatar">
-                  <Bot className="w-4 h-4 text-cyan-400" />
+                  <Bot style={{ width:14, height:14, color:'var(--cyan)' }} />
                 </div>
               )}
-
               <div className="msg-bubble">
-                <div className="msg-text">
+                <div>
                   {msg.text.split('**').map((part, i) =>
                     i % 2 === 1 ? <strong key={i}>{part}</strong> : part
                   )}
                 </div>
                 {msg.sourceBadge && (
-                  <span className="text-[9px] font-mono text-cyan-400 opacity-80 block mt-1">
+                  <span style={{ display:'block', fontSize:'0.58rem', fontFamily:'var(--font-mono)', color:'var(--cyan)', opacity:0.7, marginTop:'0.3rem' }}>
                     ⚡ {msg.sourceBadge}
                   </span>
                 )}
                 {msg.executedAction && (
                   <div className="msg-executed-badge">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                    <span>{msg.executedAction}</span>
+                    <CheckCircle2 style={{ width:11, height:11 }} />
+                    {msg.executedAction}
                   </div>
                 )}
                 <span className="msg-timestamp">{msg.time}</span>
@@ -258,35 +210,39 @@ export default function SiteGuardAiAssistant({
           {isThinking && (
             <div className="ai-message-row msg-ai">
               <div className="msg-avatar">
-                <Sparkles className="w-4 h-4 text-cyan-400 animate-spin" />
+                <Sparkles style={{ width:13, height:13, color:'var(--cyan)', animation:'spin 1s linear infinite' }} />
               </div>
               <div className="msg-bubble thinking-bubble">
-                <span className="pulse-dot"></span>
-                <span className="pulse-dot"></span>
-                <span className="pulse-dot"></span>
-                <span className="text-xs font-mono text-cyan-400 ml-2">Fetching Application Context & Querying Sarvam AI...</span>
+                <span className="pulse-dot" />
+                <span className="pulse-dot" />
+                <span className="pulse-dot" />
+                <span style={{ fontSize:'0.7rem', fontFamily:'var(--font-mono)', color:'var(--cyan)', marginLeft:'0.35rem' }}>
+                  Querying Sarvam AI…
+                </span>
               </div>
             </div>
           )}
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input Bar */}
+        {/* Input */}
         <div className="ai-input-wrap">
           <input
             type="text"
             className="ai-input-field"
-            placeholder="Ask Sarvam AI about site data (e.g., 'What hazards are active in Zone B?')..."
+            placeholder="Ask about site safety, hazards, crane load…"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+            aria-label="AI assistant input"
           />
           <button
-            className="ai-send-btn glow-btn-cyan"
+            className="ai-send-btn"
             onClick={() => handleSend()}
             disabled={!input.trim()}
+            aria-label="Send message"
           >
-            <Send className="w-4 h-4" />
+            <Send style={{ width:15, height:15 }} />
           </button>
         </div>
       </div>

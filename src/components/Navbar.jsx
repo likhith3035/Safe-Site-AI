@@ -20,168 +20,173 @@ export default function Navbar({
   const [isMuted, setIsMuted] = useState(false);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTime(new Date().toLocaleTimeString());
-    }, 1000);
+    const timer = setInterval(() => setTime(new Date().toLocaleTimeString()), 1000);
     return () => clearInterval(timer);
   }, []);
 
   const toggleTheme = () => {
     soundFx.playClick();
-    const nextTheme = theme === 'dark' ? 'light' : 'dark';
-    setTheme(nextTheme);
+    setTheme(theme === 'dark' ? 'light' : 'dark');
   };
 
   const handleToggleMute = () => {
     const muted = soundFx.toggleMute();
     setIsMuted(muted);
+    soundFx.playClick();
   };
 
   return (
     <header className="navbar">
-      <div className="navbar-left flex items-center gap-3">
-        {/* Mobile Sidebar Hamburger Toggle Button */}
-        {setIsMobileMenuOpen && (
-          <button
-            className="md:hidden p-2 text-slate-300 hover:text-white bg-slate-900 border border-slate-800 rounded-xl transition flex items-center justify-center min-w-[40px] min-h-[40px]"
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-          >
-            {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
-        )}
-
+      <div className="navbar-left">
+        {/* Hamburger — mobile only */}
         <button
-          className="brand-logo text-left cursor-pointer border-0 bg-transparent p-0 flex items-center gap-3"
-          onClick={() => setActiveTab('live')}
-          aria-label="SiteGuard AI - Return to Live Vision Monitor"
+          className="mobile-hamburger-btn"
+          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          aria-label={isMobileMenuOpen ? 'Close navigation' : 'Open navigation'}
         >
-          <div className="shield-icon-wrapper p-2 rounded-xl">
-            <Shield className="shield-icon text-cyan-400" size={24} />
+          {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
+
+        {/* Brand */}
+        <button
+          className="brand-logo"
+          onClick={() => setActiveTab('live')}
+          aria-label="SiteGuard AI — Return to Live Monitor"
+        >
+          <div className="shield-icon-wrapper">
+            <Shield size={20} />
           </div>
           <div>
-            <span className="brand-name font-black tracking-wide">
-              SiteGuard <span className="brand-ai text-cyan-400">AI</span>
+            <span className="brand-name">
+              SiteGuard <span className="brand-ai">AI</span>
             </span>
-            <span className="brand-sub font-mono text-[10px] block">Incident Command & Telemetry v2.0</span>
+            <span className="brand-sub">Incident Command &amp; Telemetry v2.0</span>
           </div>
         </button>
 
-        <div className="site-selector-pill hidden sm:flex">
-          <span className="pill-dot bg-emerald-400"></span>
+        {/* Site pill — desktop */}
+        <div className="site-selector-pill hide-mobile">
+          <span className="pill-dot" />
           <span className="site-title">Skyline Tower (Phase 3)</span>
-          <span className="site-code font-mono text-[10px]">SITE-NY-09</span>
+          <span className="site-code">SITE-NY-09</span>
         </div>
       </div>
 
-      <div className="navbar-right flex items-center gap-2">
-        {/* SiteGuard AI Co-Pilot Launcher */}
+      <div className="navbar-right">
+        {/* AI Co-Pilot */}
         <button
-          className="glow-btn btn-cyan flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold font-mono min-h-[36px]"
-          onClick={() => {
-            soundFx.playChime();
-            onOpenAiAssistant();
-          }}
+          className="glow-btn btn-cyan"
+          onClick={() => { soundFx.playChime(); onOpenAiAssistant(); }}
           aria-label="Open SiteGuard AI Assistant"
         >
-          <Bot className="w-4 h-4 text-cyan-300 animate-pulse" />
-          <span className="hidden sm:inline">SiteGuard AI</span>
-          <Sparkles className="w-3 h-3 text-amber-300" />
+          <Bot size={15} />
+          <span className="hide-mobile btn-label-text" style={{ fontSize:'0.76rem' }}>SiteGuard AI</span>
+          <Sparkles size={11} />
         </button>
 
-        {/* Emergency Evacuation Launcher */}
+        {/* Emergency Evac */}
         <button
-          className="glow-btn btn-red flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider animate-pulse min-h-[36px]"
-          onClick={() => {
-            soundFx.playAlertPing();
-            onOpenEvacModal();
-          }}
-          aria-label="Trigger Site-Wide Emergency Evacuation Modal"
+          className="glow-btn btn-red"
+          onClick={() => { soundFx.playAlertPing(); onOpenEvacModal(); }}
+          aria-label="Emergency evacuation"
+          style={{ animation:'pulseBg 0.7s infinite alternate' }}
         >
-          <Siren className="w-4 h-4" />
-          <span>EVACUATE SITE</span>
+          <Siren size={15} />
+          <span className="evacuate-label" style={{ fontSize:'0.74rem', fontWeight:700 }}>EVACUATE</span>
         </button>
 
-        {/* Seismic Alert Quick Pill */}
-        {seismicStatus === 'WARNING' || seismicStatus === 'CRITICAL_EARTHQUAKE' ? (
-          <div
-            className="seismic-warning-pill pulse cursor-pointer hidden md:flex"
+        {/* Seismic quick pill */}
+        {(seismicStatus === 'WARNING' || seismicStatus === 'CRITICAL_EARTHQUAKE') ? (
+          <button
+            className="seismic-warning-pill hide-mobile"
             onClick={() => setActiveTab('seismic')}
-            title="Click to view Seismic & Weather Hub"
+            title="View Seismic Hub"
           >
-            <Zap className="seismic-icon" size={16} />
-            <span>EARTHQUAKE EARLY WARNING</span>
-          </div>
+            <Zap size={14} />
+            <span>EARTHQUAKE WARNING</span>
+          </button>
         ) : (
-          <div className="weather-quick-pill cursor-pointer hidden lg:flex" onClick={() => setActiveTab('seismic')}>
-            <Sun className="text-amber-500" size={16} />
-            <span>92°F • Wind 28 mph</span>
-          </div>
+          <button
+            className="weather-quick-pill hide-mobile"
+            onClick={() => setActiveTab('seismic')}
+            title="View Weather Hub"
+            style={{ background:'transparent', border:'1px solid var(--border)', cursor:'pointer' }}
+          >
+            <Sun size={14} style={{ color:'var(--amber)' }} />
+            <span>92°F · Wind 28 mph</span>
+          </button>
         )}
 
-        {/* Live Clock */}
-        <div className="live-clock hidden xl:flex">
-          <Radio className="radio-icon text-emerald-500 animate-pulse" size={14} />
-          <span className="font-mono text-xs">{time}</span>
+        {/* Clock */}
+        <div className="live-clock hide-mobile">
+          <Radio size={13} style={{ color:'var(--emerald)' }} />
+          <span style={{ fontFamily:'var(--font-mono)', fontSize:'0.76rem' }}>{time}</span>
         </div>
 
-        {/* Sound FX Toggle */}
+        {/* Mute */}
         <button
-          className="theme-toggle-btn text-xs font-mono min-h-[36px] min-w-[36px] flex items-center justify-center"
+          className="nav-alert-badge"
           onClick={handleToggleMute}
-          title={isMuted ? "Unmute Audio FX" : "Mute Audio FX"}
-          aria-label={isMuted ? "Unmute sound effects" : "Mute sound effects"}
+          title={isMuted ? 'Unmute audio' : 'Mute audio'}
+          aria-label={isMuted ? 'Unmute audio effects' : 'Mute audio effects'}
         >
-          {isMuted ? <VolumeX size={16} className="text-rose-400" /> : <Volume2 size={16} className="text-cyan-400" />}
+          {isMuted
+            ? <VolumeX size={15} style={{ color:'var(--red)' }} />
+            : <Volume2 size={15} style={{ color:'var(--cyan)' }} />}
         </button>
 
-        {/* BRIGHT / DARK MODE TOGGLE */}
+        {/* Theme toggle */}
         <button
-          className="theme-toggle-btn min-h-[36px]"
+          className="nav-alert-badge"
           onClick={toggleTheme}
-          title={`Switch to ${theme === 'dark' ? 'Bright Light Mode' : 'Dark Mode'}`}
-          aria-label={`Switch theme mode to ${theme === 'dark' ? 'bright light mode' : 'dark mode'}`}
+          title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
         >
-          {theme === 'dark' ? (
-            <>
-              <Sun size={16} className="text-amber-400" />
-              <span className="theme-label hidden sm:inline">Bright</span>
-            </>
-          ) : (
-            <>
-              <Moon size={16} className="text-indigo-600" />
-              <span className="theme-label hidden sm:inline">Dark</span>
-            </>
-          )}
+          {theme === 'dark'
+            ? <Sun size={15} style={{ color:'var(--amber)' }} />
+            : <Moon size={15} style={{ color:'var(--purple)' }} />}
         </button>
 
-        {/* Siren Alert Button */}
+        {/* Siren */}
         <button
-          className={`siren-button ${isSirenActive ? 'siren-active' : ''} min-h-[36px]`}
+          className={`siren-button ${isSirenActive ? 'siren-active' : ''}`}
           onClick={toggleSiren}
-          title={isSirenActive ? "Silence Emergency Siren" : "Trigger Siren Synth"}
-          aria-label={isSirenActive ? "Silence emergency siren audio" : "Trigger emergency siren audio"}
+          title={isSirenActive ? 'Silence siren' : 'Trigger siren'}
+          aria-label={isSirenActive ? 'Silence emergency siren' : 'Trigger emergency siren'}
         >
-          {isSirenActive ? <VolumeX size={16} /> : <Volume2 size={16} />}
-          <span className="hidden sm:inline">{isSirenActive ? 'SILENCE' : 'SIREN'}</span>
+          {isSirenActive ? <VolumeX size={15} /> : <Volume2 size={15} />}
+          <span className="hide-mobile" style={{ fontSize:'0.72rem' }}>
+            {isSirenActive ? 'SILENCE' : 'SIREN'}
+          </span>
         </button>
 
-        {/* Alerts Badge */}
+        {/* Alerts badge */}
         <button
-          className="nav-alert-badge min-h-[36px] min-w-[36px]"
+          className="nav-alert-badge"
           onClick={() => setActiveTab('alerts')}
-          aria-label={`View active incident alerts (${activeAlertsCount} active)`}
+          aria-label={`Incidents — ${activeAlertsCount} active`}
         >
-          <Bell size={18} />
+          <Bell size={16} />
           {activeAlertsCount > 0 && (
-            <span className="badge-count">{activeAlertsCount}</span>
+            <span className="badge-count">{activeAlertsCount > 99 ? '99+' : activeAlertsCount}</span>
           )}
         </button>
 
-        <div className="user-profile hidden md:flex">
+        {/* User info */}
+        <div className="user-profile hide-mobile">
+          <div
+            style={{
+              width: '32px', height: '32px', borderRadius: '50%',
+              background: 'linear-gradient(135deg,#4f46e5,#7c3aed)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: '#fff', fontSize: '0.72rem', fontWeight: 700, flexShrink: 0,
+            }}
+          >
+            CS
+          </div>
           <div className="user-info">
-            <span className="user-name">The Stack Bureau</span>
-            <span className="user-role font-mono text-[10px] text-cyan-500">Chief Safety Officer</span>
+            <span className="user-name">Chief Safety Officer</span>
+            <span className="user-role">SITE-NY-09 Command</span>
           </div>
         </div>
       </div>

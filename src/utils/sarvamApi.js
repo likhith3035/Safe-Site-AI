@@ -1,4 +1,6 @@
-export const DEFAULT_SARVAM_API_KEY = 'sk_4sjj31qs_xOD4b0qkWaUsvpNbO39Hm07Q';
+// SECURITY: Default key removed. Users must configure their own Sarvam API key.
+// Get your API key from: https://www.sarvam.ai/
+export const DEFAULT_SARVAM_API_KEY = '';
 
 export const SARVAM_MODELS = [
   { id: 'sarvam-2b', name: 'Sarvam-2B (Indic LLM)' },
@@ -90,7 +92,11 @@ INSTRUCTIONS:
 4. Keep responses concise, authoritative, and structured in Markdown format.
 5. Preferred language: ${language}.`;
 
-  const keyToUse = (apiKey && apiKey.trim().length > 5) ? apiKey.trim() : DEFAULT_SARVAM_API_KEY;
+  // Prefer passed key, then localStorage, then default (empty)
+  const stored = typeof localStorage !== 'undefined' ? (localStorage.getItem('sarvam_api_key') || '') : '';
+  const keyToUse = (apiKey && apiKey.trim().length > 5)
+    ? apiKey.trim()
+    : stored.length > 5 ? stored : DEFAULT_SARVAM_API_KEY;
 
   const endpoints = [
     'https://api.sarvam.ai/v1/chat/completions',
